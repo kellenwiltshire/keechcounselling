@@ -20,6 +20,25 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Contact form
+
+Create a dedicated Keech Counselling form in SiSH Form Mailer and configure it to
+deliver to the counselling inbox. Allow the site origin
+(`https://keechcounselling.com`) in SiSH and register the domain on the reCAPTCHA
+Enterprise website key configured on that instance.
+
+Set these public variables in `.env.local` for development and in the hosting
+environment before building for deployment.
+
+```dotenv
+NEXT_PUBLIC_SISH_FORM_ENDPOINT=https://form-mailer.kellenwiltshire.com/api/forms/YOUR_FORM_CODE
+NEXT_PUBLIC_RECAPTCHA_SITE_KEY=YOUR_RECAPTCHA_ENTERPRISE_SITE_KEY
+```
+
+For local submission testing, allow the local site origin in SiSH and authorize
+the local hostname on the reCAPTCHA key. After deployment, submit a test message
+and confirm it arrives in the counselling inbox.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
