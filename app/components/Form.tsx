@@ -1,14 +1,44 @@
 'use client'
 
-import { useForm } from '@formspree/react'
+import { ReCaptchaProvider, useReCaptcha } from 'next-recaptcha-v3'
+import { useState, type FormEvent } from 'react'
 
-const Form = () => {
-	const [state, handleSubmit] = useForm('xjgbjnon')
+const endpoint = process.env.NEXT_PUBLIC_SISH_FORM_ENDPOINT
+const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY
+
+const ContactForm = () => {
+	const { executeRecaptcha, loaded, error: captchaError } = useReCaptcha()
+	const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>(
+		'idle',
+	)
+	const unavailable = !endpoint || !siteKey || captchaError
+
+	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault()
+		if (unavailable || !loaded || status === 'sending') return
+
+		const payload = Object.fromEntries(new FormData(event.currentTarget))
+		setStatus('sending')
+		try {
+			const token = await executeRecaptcha('form_submission')
+			const response = await fetch(endpoint, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ payload, token }),
+			})
+			setStatus(response.ok ? 'sent' : 'error')
+		} catch {
+			setStatus('error')
+		}
+	}
+
 	return (
 		<div>
-			{state.succeeded ? (
+			{status === 'sent' ? (
 				<div className='my-10 flex h-150 w-full justify-center'>
-					<p>Thank you for contacting, I will reach out to you shortly!</p>
+					<p role='status'>
+						Thank you for contacting, I will reach out to you shortly!
+					</p>
 				</div>
 			) : (
 				<form onSubmit={handleSubmit}>
@@ -100,12 +130,20 @@ const Form = () => {
 								</div>
 							</div>
 						</div>
+						{(unavailable || status === 'error') && (
+							<p role='alert' className='mt-4 text-sm text-gray-900'>
+								{unavailable
+									? 'The contact form is unavailable. Please use the contact details on this page.'
+									: 'Your message could not be sent. Please try again.'}
+							</p>
+						)}
 						<div className='mt-8 flex justify-end'>
 							<button
 								type='submit'
-								className='cursor-pointer rounded-md bg-[#383228] px-3.5 py-2.5 text-center text-sm font-semibold text-white shadow-xs hover:bg-[#383228]/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#383228]'
+								disabled={unavailable || !loaded || status === 'sending'}
+								className='cursor-pointer rounded-md bg-[#383228] px-3.5 py-2.5 text-center text-sm font-semibold text-white shadow-xs hover:bg-[#383228]/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#383228] disabled:cursor-not-allowed disabled:opacity-60'
 							>
-								Send message
+								{status === 'sending' ? 'Sending…' : 'Send message'}
 							</button>
 						</div>
 					</div>
@@ -114,5 +152,11 @@ const Form = () => {
 		</div>
 	)
 }
+
+const Form = () => (
+	<ReCaptchaProvider useEnterprise reCaptchaKey={siteKey}>
+		<ContactForm />
+	</ReCaptchaProvider>
+)
 
 export default Form
